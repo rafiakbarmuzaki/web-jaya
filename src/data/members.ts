@@ -50,7 +50,7 @@ export const members: Member[] = [
   { name: 'Adjil', role: 'Member' },
   { name: 'Wisnu', role: 'Member' },
   { name: 'Bimo', role: 'Member' },
-  { name: 'Sakti', role: 'Member' },
+  { name: 'Rayhan', role: 'Member' },
   { name: 'Gregory', role: 'Member' },
   { name: 'Fawwaz', role: 'Member' },
   { name: 'Farel', role: 'Member' },
