@@ -3,7 +3,7 @@ import type { Division, Member } from '../data/store';
 import { cn, formatDate } from '../utils';
 import { Modal } from './Modal';
 import { initials, Photo } from './Photo';
-import { memberDivision, roleName, roleStyle } from './roles';
+import { memberDivision, memberRoles, roleStyle } from './roles';
 
 // Dimuat hanya saat dibuka (membawa pembuat QR Code).
 const Nametag = lazy(() => import('./Nametag'));
@@ -11,7 +11,8 @@ const Nametag = lazy(() => import('./Nametag'));
 export function ProfileModal({ member, members, divisions, onClose }: { member: Member; members: Member[]; divisions: Division[]; onClose: () => void }) {
   const [card, setCard] = useState(false);
   const division = memberDivision(member, divisions);
-  const role = roleName(member.role);
+  const roles = memberRoles(member);
+  const role = roles[0];
   const style = roleStyle(role);
   const active = /^(aktif|active)$/i.test(member.status);
   const joined = formatDate(member.joinedAt);
@@ -38,7 +39,11 @@ export function ProfileModal({ member, members, divisions, onClose }: { member: 
                 {member.name}
               </h2>
               <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-wider">
-                <span className={cn('rounded-sm px-2 py-1', style.chip)}>{role}</span>
+                {roles.map((r) => (
+                  <span key={r} className={cn('rounded-sm px-2 py-1', roleStyle(r).chip)}>
+                    {r}
+                  </span>
+                ))}
                 {member.status && (
                   <span className={cn('flex items-center gap-1.5 rounded-sm border border-line px-2 py-1', active ? 'text-white' : 'text-mute')}>
                     <span aria-hidden="true" className={cn('h-1.5 w-1.5 rounded-full', active ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-mute')} />

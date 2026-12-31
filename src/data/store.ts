@@ -17,7 +17,11 @@ export interface Member {
   id: string;
   name: string;
   role: string;
+  /** Jabatan kedua (baris kedua dengan ID yang sama); kosong = hanya satu. */
+  role2: string;
   photo: string;
+  /** Foto dari baris kedua, dipakai di kelompok jabatan kedua. */
+  photo2: string;
   status: string;
   description: string;
   joinedAt: string;
@@ -83,16 +87,44 @@ const TIMEOUT_MS = 20_000; // Apps Script bisa lambat saat "dingin"
 const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v));
 const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
 
+/**
+ * Dua baris dengan ID dan nama yang sama = satu orang dengan dua jabatan. Baris pertama jadi jabatan utama;
+ * kolom yang kosong di situ diisi dari baris kedua. ID sama tapi nama beda dianggap dua orang (salah salin).
+ */
+function mergeRoles(rows: Member[]): Member[] {
+  const byKey = new Map<string, Member>();
+  return rows.flatMap((row) => {
+    const key = `${row.id}|${row.name.toLowerCase()}`;
+    const first = byKey.get(key);
+    if (!first) {
+      byKey.set(key, row);
+      return [row];
+    }
+    if (!first.role2 && row.role.toLowerCase() !== first.role.toLowerCase()) {
+      first.role2 = row.role;
+      first.photo2 = row.photo;
+    }
+    first.photo ||= row.photo;
+    first.description ||= row.description;
+    first.joinedAt ||= row.joinedAt;
+    first.divisionId ||= row.divisionId;
+    first.divisionName ||= row.divisionName;
+    return [];
+  });
+}
+
 /** Jangan percaya bentuk respons begitu saja: field yang hilang tidak boleh membuat halaman crash. */
 function parse(raw: unknown): SiteData {
   const body = raw as { ok?: unknown; members?: unknown; divisions?: unknown; announcements?: unknown; settings?: unknown } | null;
   if (!body || body.ok !== true || !Array.isArray(body.members)) throw new Error('Respons spreadsheet tidak valid');
   return {
-    members: list(body.members).map((m) => ({
+    members: mergeRoles(list(body.members).map((m) => ({
       id: str(m.id),
       name: str(m.name),
       role: str(m.role),
+      role2: '',
       photo: str(m.photo),
+      photo2: '',
       status: str(m.status),
       description: str(m.description),
       joinedAt: str(m.joinedAt),
@@ -100,7 +132,7 @@ function parse(raw: unknown): SiteData {
       divisionId: str(m.divisionId),
       divisionName: str(m.divisionName),
       games: list(m.games).map((g) => ({ id: str(g.id), name: str(g.name), role: str(g.role), ign: str(g.ign), note: str(g.note) })),
-    })),
+    }))),
     settings: list(body.settings).map((s) => ({ key: str(s.key).trim().toLowerCase(), value: str(s.value).trim() })),
     divisions: list(body.divisions).map((d) => ({
       id: str(d.id),
@@ -143,7 +175,9 @@ function localData(): SiteData {
       id: `local-${i}`,
       name: m.name,
       role: m.role,
+      role2: '',
       photo: m.photo ?? '',
+      photo2: '',
       status: '',
       description: '',
       joinedAt: '',

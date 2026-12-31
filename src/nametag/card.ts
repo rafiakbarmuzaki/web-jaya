@@ -1,5 +1,5 @@
 // Data yang tercetak di nametag, diturunkan seluruhnya dari spreadsheet.
-import { memberDivision, roleName, roleStyle } from '../components/roles';
+import { memberDivision, memberRoles, roleStyle } from '../components/roles';
 import { publicBase, profileHash, stableId } from '../data/profileUrl';
 import type { Division, Member } from '../data/store';
 import { formatDate } from '../utils';
@@ -9,6 +9,8 @@ export interface Card {
   memberId: string;
   serial: string;
   role: string;
+  /** Jabatan kedua, '' kalau tidak ada */
+  role2: string;
   division: string;
   divisionLogo: string;
   status: string;
@@ -40,7 +42,7 @@ function serialOf(id: string): string {
 const STATUS: Record<string, string> = { aktif: 'ACTIVE', active: 'ACTIVE', 'tidak aktif': 'INACTIVE', inactive: 'INACTIVE', cuti: 'ON LEAVE' };
 
 export function buildCard(member: Member, members: Member[], divisions: Division[]): Card {
-  const role = roleName(member.role);
+  const [role, role2 = ''] = memberRoles(member);
   const division = memberDivision(member, divisions);
   const status = STATUS[member.status.toLowerCase()] ?? member.status.toUpperCase();
   const base = publicBase();
@@ -49,6 +51,7 @@ export function buildCard(member: Member, members: Member[], divisions: Division
     memberId: memberCode(member.id),
     serial: serialOf(member.id),
     role,
+    role2,
     division: division?.name ?? '',
     divisionLogo: division?.logo ?? '',
     status,

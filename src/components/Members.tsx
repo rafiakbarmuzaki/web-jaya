@@ -11,16 +11,16 @@ import { Parallax } from './Parallax';
 import { initials, Photo } from './Photo';
 import { Modal } from './Modal';
 import { ProfileModal } from './ProfileModal';
-import { byDisplayOrder, divisionActive, KNOWN_ROLES, memberDivision, roleName, roleStyle } from './roles';
+import { byDisplayOrder, divisionActive, KNOWN_ROLES, memberDivision, memberRoles, roleStyle } from './roles';
 import { SectionHeading } from './SectionHeading';
 
 /** Hexagon avatar, echoing the shield in the logo. */
-function Avatar({ member, large }: { member: Member; large: boolean }) {
-  const style = roleStyle(roleName(member.role));
+function Avatar({ member, role, large }: { member: Member; role: string; large: boolean }) {
+  const style = roleStyle(role);
   return (
     <span aria-hidden="true" className={cn('tile-avatar hex relative shrink-0', large ? 'h-14 w-12' : 'h-11 w-10', style.frame)}>
       <span className="hex absolute inset-[2px] flex items-center justify-center overflow-hidden bg-panel">
-        <Photo src={member.photo} fallback={<span className={cn('font-display', large ? 'text-lg' : 'text-[15px]', style.text)}>{initials(member.name)}</span>} />
+        <Photo src={(role !== memberRoles(member)[0] && member.photo2) || member.photo} fallback={<span className={cn('font-display', large ? 'text-lg' : 'text-[15px]', style.text)}>{initials(member.name)}</span>} />
       </span>
     </span>
   );
@@ -29,12 +29,13 @@ function Avatar({ member, large }: { member: Member; large: boolean }) {
 /** Tiles of a group cascade in one after another; capped so a long list doesn't take forever. */
 const cascade = (index: number) => ({ animationDelay: `${Math.min(index, 14) * 45}ms` });
 
-type TileProps = { member: Member; index: number; divisions: Division[]; onOpen: (member: Member) => void };
+/** `role` = kelompok tempat kartu ini tampil; anggota dengan 2 jabatan muncul di keduanya. */
+type TileProps = { member: Member; role: string; index: number; divisions: Division[]; onOpen: (member: Member) => void };
 
-function MemberTile({ member, index, divisions, onOpen }: TileProps) {
+function MemberTile({ member, role, index, divisions, onOpen }: TileProps) {
   const division = memberDivision(member, divisions);
-  const role = roleName(member.role);
   const style = roleStyle(role);
+  const others = memberRoles(member).filter((r) => r !== role);
   return (
     <li
       className={cn(
@@ -45,13 +46,18 @@ function MemberTile({ member, index, divisions, onOpen }: TileProps) {
     >
       {style.featured && <span aria-hidden="true" className={cn('absolute inset-y-3 left-0 w-0.5', style.bar)} />}
       {style.featured && <span aria-hidden="true" className="tile-shine" style={{ animationDelay: `${index * 1.3}s` }} />}
-      <Avatar member={member} large={style.featured} />
+      <Avatar member={member} role={role} large={style.featured} />
       <div className="min-w-0 flex-1">
         <p className={cn('truncate font-semibold text-white', style.featured ? 'text-base' : 'text-sm')} title={member.name}>
           {member.name}
         </p>
         <p className="mt-1 flex min-w-0 items-center gap-2 text-xs text-mute">
           <span className={cn('truncate rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider', style.chip)}>{role}</span>
+          {others.map((other) => (
+            <span key={other} className={cn('truncate rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider', roleStyle(other).chip)}>
+              {other}
+            </span>
+          ))}
           {member.games.length > 0 && <span className="shrink-0">{member.games.length} game</span>}
         </p>
         {division && (
@@ -88,7 +94,7 @@ function Group({ role, list, divisions, onOpen }: { role: string; list: Member[]
       </h3>
       <ul onPointerMove={trackPointer} className={cn('grid gap-2.5 sm:gap-3', style.grid)}>
         {list.map((m, i) => (
-          <MemberTile key={m.id} member={m} index={i} divisions={divisions} onOpen={onOpen} />
+          <MemberTile key={m.id} member={m} role={role} index={i} divisions={divisions} onOpen={onOpen} />
         ))}
       </ul>
     </div>
@@ -104,8 +110,8 @@ function sortRoles(members: Member[]): string[] {
     const at = KNOWN_ROLES.indexOf(role);
     return at < 0 ? KNOWN_ROLES.indexOf('Member') - 0.5 : at;
   };
-  const first = (role: string) => Math.min(...members.filter((m) => roleName(m.role) === role).map((m) => m.order ?? Infinity));
-  const sorted = [...new Set(members.map((m) => roleName(m.role)))].sort((a, b) => first(a) - first(b) || rank(a) - rank(b));
+  const first = (role: string) => Math.min(...members.filter((m) => memberRoles(m).includes(role)).map((m) => m.order ?? Infinity));
+  const sorted = [...new Set(members.flatMap(memberRoles))].sort((a, b) => first(a) - first(b) || rank(a) - rank(b));
   // Koordinator selalu tepat di bawah Komisaris (tanpa Komisaris: di atas Member).
   if (!sorted.includes('Koordinator')) return sorted;
   const rest = sorted.filter((r) => r !== 'Koordinator');
@@ -184,12 +190,12 @@ export function Members() {
       (!division || memberDivision(m, data?.divisions ?? [])?.id === division.id);
     return roles
       .filter((r) => active === 'All' || active === r)
-      .map((role) => ({ role, list: members.filter((m) => roleName(m.role) === role && match(m)) }))
+      .map((role) => ({ role, list: members.filter((m) => memberRoles(m).includes(role) && match(m)) }))
       .filter((g) => g.list.length > 0);
   }, [data, members, roles, active, query, division]);
 
-  const shown = groups.reduce((n, g) => n + g.list.length, 0);
-  const counts = (role: string) => members.filter((m) => roleName(m.role) === role).length;
+  const shown = new Set(groups.flatMap((g) => g.list)).size;
+  const counts = (role: string) => members.filter((m) => memberRoles(m).includes(role)).length;
   // Urutan tombol filter mengikuti urutan grup; yang belum ada anggotanya disisipkan menurut urutan bawaan.
   const filterRoles = [...roles];
   FIXED_ROLES.filter((r) => !roles.includes(r)).forEach((r) => {

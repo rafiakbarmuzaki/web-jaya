@@ -79,6 +79,9 @@ Baris pertama tiap sheet adalah header: jangan diganti namanya (urutan kolom bol
 
 **Tab `MEMBERS`**: tambahkan kolom `Division ID` dan `Division Name` di ujung kanan.
 Untuk Koordinator, isi `Role / Jabatan` dengan `Koordinator` lalu `Division ID` (atau cukup `Division Name` yang sama persis dengan nama di `DIVISIONS`).
+**Dua jabatan:** buat baris kedua di `MEMBERS` dengan `ID` dan nama yang sama, isi `Role / Jabatan` kedua (dan `Division ID` kalau Koordinator).
+Orangnya dihitung satu, tampil di kedua kelompok. Baris yang lebih atas jadi jabatan utama.
+
 Kolom `Role` terpisah tidak perlu: `Role / Jabatan` sudah berfungsi sebagai Role. Peran lain mengabaikan kolom divisi.
 
 **Nametag**: klik anggota → **Lihat Nametag**. Unduhan PNG 1276 × 2022 px; PDF 2 halaman ukuran 54 × 85,6 mm (cetak skala 100%).

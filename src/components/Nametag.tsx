@@ -59,7 +59,7 @@ export default function Nametag({ member, members, divisions, onBack }: { member
         <button
           type="button"
           onClick={() => setFlipped(!flipped)}
-          aria-label={`Nametag ${card.name}, ${card.role}${card.division ? ` ${card.division}` : ''}, ${card.memberId}. Sisi ${flipped ? 'belakang' : 'depan'}. Balik kartu.`}
+          aria-label={`Nametag ${card.name}, ${card.role}${card.role2 ? ` dan ${card.role2}` : ''}${card.division ? ` ${card.division}` : ''}, ${card.memberId}. Sisi ${flipped ? 'belakang' : 'depan'}. Balik kartu.`}
           className={cn('card-flip', flipped && 'is-flipped', images && 'is-ready')}
         >
           <canvas ref={front} className="card-face" />

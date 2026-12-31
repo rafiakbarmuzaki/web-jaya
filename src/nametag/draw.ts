@@ -245,9 +245,10 @@ function front(c: Ctx, card: Card, images: Images) {
   c.fill();
   text(c, label, W / 2, 782, { size: 26, weight: 700, color: '#080b19', align: 'center', spacing: 6, max: bw - 40 });
 
-  // Divisi
-  if (card.division) {
-    const name = card.division.toUpperCase();
+  // Jabatan kedua dan/atau divisi
+  const extra = [card.role2, card.division].filter(Boolean).join(' · ');
+  if (extra) {
+    const name = extra.toUpperCase();
     const icon = images.division ? 40 : 0;
     c.font = `600 24px ${SANS}`;
     const width = Math.min(W - 140, c.measureText(name).width + (name.length - 1) * 3);
@@ -316,7 +317,7 @@ function back(c: Ctx, card: Card, images: Images) {
   section(c, 'PERSONAL INFORMATION', 166, a);
   field(c, 'NAMA LENGKAP', card.name, 40, 200, W - 80);
   field(c, 'MEMBER ID', card.memberId, 40, 268, 260);
-  field(c, 'JABATAN', card.role, 340, 268, 258);
+  field(c, 'JABATAN', [card.role, card.role2].filter(Boolean).join(' & '), 340, 268, 258);
   field(c, 'DIVISI', card.division, 40, 336, 260);
   field(c, 'STATUS', card.status, 340, 336, 258);
   field(c, 'TANGGAL BERGABUNG', card.joined, 40, 404, W - 80);

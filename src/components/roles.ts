@@ -68,13 +68,21 @@ export const byDisplayOrder = (a: { order: number | null }, b: { order: number |
 
 export const divisionActive = (d: Division) => !/^(inactive|tidak aktif|nonaktif|non-aktif|sembunyikan|hidden)$/i.test(d.status);
 
+/** Jabatan seorang anggota: utama, lalu yang kedua kalau ada dan berbeda. */
+export function memberRoles(member: Member): string[] {
+  const main = roleName(member.role);
+  const second = member.role2.trim() ? roleName(member.role2) : main;
+  return second === main ? [main] : [main, second];
+}
+
 /**
  * Divisi seorang Koordinator: dicari lewat Division ID, lalu nama. Peran lain → null.
  * Divisi nonaktif → null. Nama yang belum terdaftar di DIVISIONS tetap ditampilkan apa adanya.
  */
 export function memberDivision(member: Member, divisions: Division[]): Division | null {
-  if (roleName(member.role) !== 'Koordinator') return null;
-  const typed = member.divisionName || member.role.trim().replace(COORDINATOR, '').trim();
+  if (!memberRoles(member).includes('Koordinator')) return null;
+  const source = roleName(member.role) === 'Koordinator' ? member.role : member.role2;
+  const typed = member.divisionName || source.trim().replace(COORDINATOR, '').trim();
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   const found =
     (member.divisionId && divisions.find((d) => same(d.id, member.divisionId))) || (typed && divisions.find((d) => same(d.name, typed)));
