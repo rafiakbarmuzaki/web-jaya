@@ -24,7 +24,7 @@ var OPTIONAL_COLUMNS = ['Gambar', 'Role', 'Division ID', 'Division Name'];
 var GAME_OPTIONS = ['Mobile Legends', 'Valorant', 'PUBG Mobile', 'Free Fire', 'Honor of Kings', 'eFootball', 'EA Sports FC Mobile', 'Roblox', 'Minecraft', 'Genshin Impact', 'Call of Duty Mobile', 'Counter-Strike 2', 'Dota 2'];
 
 var ID_PREFIX = { MEMBERS: 'M', MEMBER_GAMES: 'G', ANNOUNCEMENTS: 'A', DIVISIONS: 'D' };
-var ROLE_OPTIONS = ['Founder', 'CEO', 'Admin', 'Komisaris', 'Koordinator', 'Member'];
+var ROLE_OPTIONS = ['CEO', 'Admin', 'Komisaris', 'Koordinator', 'Member'];
 var CACHE_KEY = 'jaya-site-data';
 var CACHE_SECONDS = 60;
 

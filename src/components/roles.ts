@@ -12,15 +12,6 @@ export interface RoleStyle {
 }
 
 const KNOWN: Record<string, RoleStyle> = {
-  Founder: {
-    text: 'text-gold',
-    frame: 'bg-gradient-to-b from-gold to-violet',
-    chip: 'bg-gold/15 text-gold ring-1 ring-inset ring-gold/40',
-    bar: 'bg-gradient-to-b from-gold to-violet',
-    grid: 'grid-cols-1 sm:grid-cols-3',
-    featured: true,
-    accent: ['#f4cf7a', '#8b6cf0'],
-  },
   CEO: {
     text: 'text-cyan',
     frame: 'bg-gradient-to-b from-cyan to-blue',
@@ -68,7 +59,7 @@ const KNOWN: Record<string, RoleStyle> = {
   },
 };
 
-/** Urutan tampil peran bawaan. Peran lain dari spreadsheet (mis. "Founder") tampil di atas "Member". */
+/** Urutan tampil peran bawaan. Peran lain dari spreadsheet (mis. "Pelatih") tampil di atas "Member". */
 export const KNOWN_ROLES = Object.keys(KNOWN);
 
 const COORDINATOR = /^(koordinator|coordinator)\b/i;

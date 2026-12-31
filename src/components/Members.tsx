@@ -97,7 +97,7 @@ function Group({ role, list, divisions, onOpen }: { role: string; list: Member[]
 
 /**
  * Role groups follow the lowest "Urutan tampilan" among their members, so the sheet decides where a
- * new role (e.g. "Founder") goes. Without numbers: built-in order, other roles just above "Member".
+ * new role (e.g. "Pelatih") goes. Without numbers: built-in order, other roles just above "Member".
  */
 function sortRoles(members: Member[]): string[] {
   const rank = (role: string) => {
@@ -105,7 +105,14 @@ function sortRoles(members: Member[]): string[] {
     return at < 0 ? KNOWN_ROLES.indexOf('Member') - 0.5 : at;
   };
   const first = (role: string) => Math.min(...members.filter((m) => roleName(m.role) === role).map((m) => m.order ?? Infinity));
-  return [...new Set(members.map((m) => roleName(m.role)))].sort((a, b) => first(a) - first(b) || rank(a) - rank(b));
+  const sorted = [...new Set(members.map((m) => roleName(m.role)))].sort((a, b) => first(a) - first(b) || rank(a) - rank(b));
+  // Koordinator selalu tepat di bawah Komisaris (tanpa Komisaris: di atas Member).
+  if (!sorted.includes('Koordinator')) return sorted;
+  const rest = sorted.filter((r) => r !== 'Koordinator');
+  const after = rest.indexOf('Komisaris') + 1;
+  const member = rest.indexOf('Member');
+  rest.splice(after || (member < 0 ? rest.length : member), 0, 'Koordinator');
+  return rest;
 }
 
 /** Placeholder tiles while the first load is running. */
@@ -129,7 +136,7 @@ function Skeleton() {
 }
 
 /** Filter yang selalu ada, walau belum ada anggotanya. */
-const FIXED_ROLES = ['Founder', 'Admin', 'Koordinator', 'Member'];
+const FIXED_ROLES = ['Admin', 'Koordinator', 'Member'];
 
 /** ID anggota dari alamat (#/member/<ID>), supaya tautan dan QR Code membuka profilnya. */
 function useProfileRoute() {
@@ -183,9 +190,11 @@ export function Members() {
 
   const shown = groups.reduce((n, g) => n + g.list.length, 0);
   const counts = (role: string) => members.filter((m) => roleName(m.role) === role).length;
-  const filterRoles = [...new Set([...roles, ...FIXED_ROLES])].sort((a, b) => {
-    const rank = (r: string) => (KNOWN_ROLES.includes(r) ? KNOWN_ROLES.indexOf(r) : KNOWN_ROLES.length - 1.5);
-    return rank(a) - rank(b);
+  // Urutan tombol filter mengikuti urutan grup; yang belum ada anggotanya disisipkan menurut urutan bawaan.
+  const filterRoles = [...roles];
+  FIXED_ROLES.filter((r) => !roles.includes(r)).forEach((r) => {
+    const at = filterRoles.findIndex((other) => KNOWN_ROLES.indexOf(other) > KNOWN_ROLES.indexOf(r));
+    filterRoles.splice(at < 0 ? filterRoles.length : at, 0, r);
   });
   const filters = [{ value: 'All', n: members.length }, ...filterRoles.map((r) => ({ value: r, n: counts(r) }))];
   const reset = () => {
