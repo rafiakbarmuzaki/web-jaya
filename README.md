@@ -1,7 +1,7 @@
 # JAYA E-SPORT — Landing Page
 
 A single-page site for the JAYA E-SPORT gaming circle: hero, member list, about, and socials.
-Built with React + TypeScript + Vite + Tailwind CSS. No backend, no login, no database.
+Built with React + TypeScript + Vite + Tailwind CSS. Members, their games and announcements come from a Google Spreadsheet through a read-only Google Apps Script web app.
 
 ## Run it locally
 
@@ -19,27 +19,52 @@ Opening `dist/index.html` by double-clicking it won't work: browsers block the s
 
 ## Editing the content
 
-Everything you'd normally change lives in two files. You never need to touch the components.
+Members and announcements are edited in the spreadsheet (setup below). The rest of the text lives in `src/data/site.ts`.
 
 | What | Where |
 | --- | --- |
-| Member names, roles, gaming IDs, photos | `src/data/members.ts` |
+| Members, games, announcements | Google Spreadsheet |
 | Discord / TikTok / Instagram URLs | `src/data/site.ts` → `socials` |
 | About paragraph, hero text, site name | `src/data/site.ts` |
 | Logo | put the file at `public/logo.png` (path set in `src/data/site.ts` → `logo`) |
 
-### Members
+## Cara yang dipakai sekarang: "Publikasikan di web"
 
-Each member is one line in `src/data/members.ts`:
+`sheetsApiUrl` di `src/data/site.ts` berisi link publikasi (`.../pubhtml`), jadi Apps Script tidak diperlukan. Website membaca tab `MEMBERS`, `MEMBER_GAMES`, dan `ANNOUNCEMENTS` (nama tab jangan diganti).
 
-```ts
-{ name: 'Rafi', role: 'Admin', gamingId: 'JAYA#1234', photo: '/members/rafi.jpg' },
-```
+- Biarkan **Publikasikan ulang secara otomatis** aktif. Perubahan muncul dalam beberapa menit (jeda dari Google).
+- Kolom `ID` diisi manual (mis. `M-031`). `Member ID` di MEMBER_GAMES harus sama persis.
+- Tulis tanggal `2026-12-31` atau `31/12/2026`, jam `19:00` (dianggap WIB).
+- **Seluruh isi tab bisa dibaca siapa saja**, termasuk pengumuman inactive dan anggota yang disembunyikan.
 
-- `role` must be `'CEO'`, `'Admin'`, `'Komisaris'`, or `'Member'`.
-- `gamingId` and `photo` are optional. Without a photo, initials are shown.
-- Put photos in `public/members/`. Small square images (around 200×200 px) work best.
-- Add a line to add a member, delete a line to remove one. The total, the role counts, and the filters update automatically.
+## Alternatif: Apps Script (spreadsheet tetap privat)
+
+1. Buat spreadsheet baru di Google Drive. Biarkan **privat** (tidak perlu dibagikan).
+2. Buka **Extensions → Apps Script**, hapus isinya, tempel isi [`apps-script/Code.gs`](apps-script/Code.gs), lalu simpan.
+3. Di Project Settings, pastikan time zone benar (mis. Asia/Jakarta). Samakan juga di spreadsheet: **File → Settings**.
+4. Pilih fungsi `setup` → **Run** → izinkan akses. Sheet `MEMBERS`, `MEMBER_GAMES`, `ANNOUNCEMENTS` dibuat, dan 30 member lama dipindahkan.
+5. **Deploy → New deployment → Web app**. *Execute as*: **Me**. *Who has access*: **Anyone**.
+6. Salin URL yang berakhiran `/exec` ke `sheetsApiUrl` di `src/data/site.ts` (atau env var `VITE_SHEETS_API_URL` saat build).
+7. `npm run build`, lalu upload isi `dist/`.
+
+Setelah itu perubahan di spreadsheet muncul di website tanpa build ulang. Kalau **kode** `Code.gs` diubah: **Deploy → Manage deployments → Edit → New version** (URL tetap).
+
+Selama `sheetsApiUrl` kosong, website masih memakai daftar lama di `src/data/members.ts`. Setelah diisi, file itu tidak dipakai lagi.
+
+## Mengelola data
+
+Baris pertama tiap sheet adalah header: jangan diganti namanya (urutan kolom boleh). Kolom `ID` terisi otomatis saat Anda mengetik baris baru.
+
+| Sheet | Kolom | Catatan |
+| --- | --- | --- |
+| `MEMBERS` | ID, Nama anggota, Role / Jabatan, Foto profil, Status anggota, Deskripsi singkat, Tanggal bergabung, Urutan tampilan | Role bebas. Urutan angka kecil tampil dulu, juga menentukan urutan grup role. Status `Sembunyikan` menyembunyikan anggota. |
+| `MEMBER_GAMES` | ID, Member ID, Nama game, Role dalam game, Nickname / IGN, Deskripsi atau keterangan tambahan | Satu baris per game. `Member ID` dipilih dari dropdown (ID di sheet MEMBERS). |
+| `ANNOUNCEMENTS` | ID, Judul pengumuman, Isi pengumuman, Kategori, Tanggal dibuat, Status, Prioritas, Tanggal mulai tampil, Tanggal berakhir | Hanya `active` yang tampil. Prioritas: angka lebih besar tampil dulu. Tanggal kosong = tanpa batas; tanggal berakhir tanpa jam berlaku sampai akhir hari. |
+
+- **Foto:** URL `https://`, file di `public/members/` (mis. `/members/rafi.jpg`, perlu build ulang), atau link Google Drive yang dibagikan "Anyone with the link".
+- **Privasi:** semua yang ditampilkan website bisa dibaca siapa saja. Jangan menulis data pribadi (nomor HP, alamat) di kolom-kolom ini.
+- **Pembaruan:** server menyimpan cache 60 detik (langsung dibuang saat sel diedit; hapus baris menunggu ≤ 60 detik, atau menu **JAYA → Segarkan data website**). Halaman yang sedang terbuka memuat ulang tiap 5 menit, saat tab dibuka lagi, atau lewat tombol "Muat ulang data".
+- **Pengumuman** yang sudah ditutup tidak muncul lagi selama tab itu terbuka (per ID).
 
 ### Social links
 

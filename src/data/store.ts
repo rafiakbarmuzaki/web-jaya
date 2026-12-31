@@ -1,0 +1,186 @@
+// Data anggota & pengumuman dari Google Spreadsheet (lewat Apps Script, lihat apps-script/Code.gs).
+// Satu penyimpanan bersama: tampil dulu dari salinan terakhir, lalu diperbarui di latar belakang.
+import { useSyncExternalStore } from 'react';
+import { members as localMembers } from './members';
+import { isPublishedUrl, loadPublished } from './published';
+import { site } from './site';
+
+export interface Game {
+  id: string;
+  name: string;
+  role: string;
+  ign: string;
+  note: string;
+}
+
+export interface Member {
+  id: string;
+  name: string;
+  role: string;
+  photo: string;
+  status: string;
+  description: string;
+  joinedAt: string;
+  order: number | null;
+  games: Game[];
+}
+
+export interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  category: string;
+  createdAt: string;
+  priority: number;
+  startAt: string;
+  endAt: string;
+}
+
+export interface SiteData {
+  members: Member[];
+  announcements: Announcement[];
+}
+
+export interface State {
+  /** null = belum pernah berhasil memuat */
+  data: SiteData | null;
+  /** true hanya kalau data berasal dari request yang berhasil di kunjungan ini (bukan salinan lama) */
+  live: boolean;
+  loading: boolean;
+  failed: boolean;
+}
+
+const API_URL: string = (import.meta.env.VITE_SHEETS_API_URL || site.sheetsApiUrl).trim();
+/** false = URL belum diisi: website memakai daftar lama di members.ts. */
+export const sheetsConnected = API_URL !== '';
+
+const CACHE_KEY = 'jaya-sheet-data';
+const STALE_MS = 60_000; // kembali ke tab setelah selama ini → muat ulang
+const POLL_MS = 5 * 60_000; // selama tab terlihat
+const TIMEOUT_MS = 20_000; // Apps Script bisa lambat saat "dingin"
+
+const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v));
+const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+
+/** Jangan percaya bentuk respons begitu saja: field yang hilang tidak boleh membuat halaman crash. */
+function parse(raw: unknown): SiteData {
+  const body = raw as { ok?: unknown; members?: unknown; announcements?: unknown } | null;
+  if (!body || body.ok !== true || !Array.isArray(body.members)) throw new Error('Respons spreadsheet tidak valid');
+  return {
+    members: list(body.members).map((m) => ({
+      id: str(m.id),
+      name: str(m.name),
+      role: str(m.role),
+      photo: str(m.photo),
+      status: str(m.status),
+      description: str(m.description),
+      joinedAt: str(m.joinedAt),
+      order: typeof m.order === 'number' ? m.order : null,
+      games: list(m.games).map((g) => ({ id: str(g.id), name: str(g.name), role: str(g.role), ign: str(g.ign), note: str(g.note) })),
+    })),
+    announcements: list(body.announcements).map((a) => ({
+      id: str(a.id),
+      title: str(a.title),
+      body: str(a.body),
+      category: str(a.category),
+      createdAt: str(a.createdAt),
+      priority: Number(a.priority) || 0,
+      startAt: str(a.startAt),
+      endAt: str(a.endAt),
+    })),
+  };
+}
+
+function readCache(): SiteData | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null');
+    // Salinan dari URL lain (spreadsheet diganti) diabaikan.
+    return saved && saved.url === API_URL ? parse(saved.body) : null;
+  } catch {
+    return null;
+  }
+}
+
+function localData(): SiteData {
+  return {
+    announcements: [],
+    members: localMembers.map((m, i) => ({
+      id: `local-${i}`,
+      name: m.name,
+      role: m.role,
+      photo: m.photo ?? '',
+      status: '',
+      description: '',
+      joinedAt: '',
+      order: null,
+      games: [],
+    })),
+  };
+}
+
+let state: State = sheetsConnected
+  ? { data: readCache(), live: false, loading: true, failed: false }
+  : { data: localData(), live: false, loading: false, failed: false };
+
+const listeners = new Set<() => void>();
+function set(patch: Partial<State>) {
+  state = { ...state, ...patch };
+  listeners.forEach((notify) => notify());
+}
+
+let lastAttempt = 0;
+let inFlight = false;
+
+export async function refresh(): Promise<void> {
+  if (!sheetsConnected || inFlight) return;
+  inFlight = true;
+  lastAttempt = Date.now();
+  set({ loading: true });
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
+  try {
+    let body: unknown;
+    if (isPublishedUrl(API_URL)) {
+      body = await loadPublished(API_URL, abort.signal);
+    } else {
+      // Tanpa header tambahan: Apps Script tidak melayani preflight CORS.
+      const response = await fetch(API_URL, { signal: abort.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      body = await response.json();
+    }
+    const data = parse(body);
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ url: API_URL, body }));
+    } catch {
+      // Penyimpanan diblokir / penuh: tidak apa-apa, hanya tanpa salinan.
+    }
+    set({ data, live: true, loading: false, failed: false });
+  } catch (error) {
+    console.warn('Gagal memuat data spreadsheet:', error);
+    set({ loading: false, failed: true });
+  } finally {
+    clearTimeout(timer);
+    inFlight = false;
+  }
+}
+
+if (sheetsConnected) {
+  void refresh();
+  const refreshIfOlder = (ms: number) => {
+    if (document.visibilityState === 'visible' && Date.now() - lastAttempt >= ms) void refresh();
+  };
+  document.addEventListener('visibilitychange', () => refreshIfOlder(STALE_MS));
+  window.setInterval(() => refreshIfOlder(POLL_MS), 30_000);
+}
+
+export function useSiteData(): State {
+  return useSyncExternalStore(
+    (notify) => {
+      listeners.add(notify);
+      return () => {
+        listeners.delete(notify);
+      };
+    },
+    () => state,
+  );
+}

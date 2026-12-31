@@ -9,6 +9,12 @@ export const site = {
   // Ganti logo: timpa file ini, atau ubah path-nya (mis. '/logo.png').
   logo: '/logo.webp',
 
+  // Sumber data member & pengumuman: link "Publikasikan di web" (.../pubhtml)
+  // atau URL Web App Google Apps Script (.../exec).
+  // Kosong '' = belum tersambung: daftar member diambil dari src/data/members.ts.
+  // URL ini bukan rahasia; jangan pernah menaruh password atau private key di sini.
+  sheetsApiUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR7Ofcxw2l67iscP0fc5IXEzESh17pCWJXTnoNmuuKTvFcgk9e9feotEh_eVbELjgLANVZqbZJ3qFPu/pubhtml',
+
   // Label kecil di atas judul utama.
   label: 'Gaming Circle',
 

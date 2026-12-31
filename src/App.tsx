@@ -1,4 +1,5 @@
 import { About } from './components/About';
+import { Announcements } from './components/Announcements';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -15,6 +16,7 @@ export default function App() {
     <>
       <Starfield />
       <Intro />
+      <Announcements />
       <ScrollBar />
       <Aura />
       <a
