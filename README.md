@@ -30,7 +30,7 @@ Members and announcements are edited in the spreadsheet (setup below). The rest 
 
 ## Cara yang dipakai sekarang: "Publikasikan di web"
 
-`sheetsApiUrl` di `src/data/site.ts` berisi link publikasi (`.../pubhtml`), jadi Apps Script tidak diperlukan. Website membaca tab `MEMBERS`, `MEMBER_GAMES`, dan `ANNOUNCEMENTS` (nama tab jangan diganti).
+`sheetsApiUrl` di `src/data/site.ts` berisi link publikasi (`.../pubhtml`), jadi Apps Script tidak diperlukan. Website membaca tab `MEMBERS`, `MEMBER_GAMES`, `ANNOUNCEMENTS`, dan `DIVISIONS` (nama tab jangan diganti).
 
 - Biarkan **Publikasikan ulang secara otomatis** aktif. Perubahan muncul dalam beberapa menit (jeda dari Google).
 - Gambar pengumuman: tambahkan kolom berjudul `Gambar` di tab ANNOUNCEMENTS, isi dengan link gambar (lihat **Foto** di bawah).
@@ -66,6 +66,27 @@ Baris pertama tiap sheet adalah header: jangan diganti namanya (urutan kolom bol
 - **Privasi:** semua yang ditampilkan website bisa dibaca siapa saja. Jangan menulis data pribadi (nomor HP, alamat) di kolom-kolom ini.
 - **Pembaruan:** server menyimpan cache 60 detik (langsung dibuang saat sel diedit; hapus baris menunggu ≤ 60 detik, atau menu **JAYA → Segarkan data website**). Halaman yang sedang terbuka memuat ulang tiap 5 menit, saat tab dibuka lagi, atau lewat tombol "Muat ulang data".
 - **Pengumuman** yang sudah ditutup tidak muncul lagi selama tab itu terbuka (per ID).
+
+## Koordinator, divisi, dan Digital Nametag
+
+**Tab `DIVISIONS`** (nama tab harus persis; ikut dipublikasikan):
+
+| Division ID | Division Name | Division Description | Division Logo | Status | Display Order |
+| --- | --- | --- | --- | --- | --- |
+
+- `Division ID` diisi unik (mis. `D-01`). `Status`: `Aktif` / `Tidak Aktif` (nonaktif disembunyikan). `Display Order`: angka kecil tampil dulu.
+- `Division Logo`: URL `https://`, link Google Drive publik, atau file di `public/`.
+
+**Tab `MEMBERS`**: tambahkan kolom `Division ID` dan `Division Name` di ujung kanan.
+Untuk Koordinator, isi `Role / Jabatan` dengan `Koordinator` lalu `Division ID` (atau cukup `Division Name` yang sama persis dengan nama di `DIVISIONS`).
+Kolom `Role` terpisah tidak perlu: `Role / Jabatan` sudah berfungsi sebagai Role. Peran lain mengabaikan kolom divisi.
+
+**Nametag**: klik anggota → **Lihat Nametag**. Unduhan PNG 1276 × 2022 px; PDF 2 halaman ukuran 54 × 85,6 mm (cetak skala 100%).
+Member ID di kartu diturunkan dari kolom `ID` (`M-001` → `JE-0001`), jadi **jangan ubah atau pakai ulang ID** setelah kartu dicetak.
+Kartu depan/belakang digambar di `src/nametag/draw.ts`.
+
+**QR Code** berisi `<alamat website>#/member/<ID>`. Isi `publicUrl` di `src/data/site.ts` dengan alamat website yang sudah online.
+Kalau kosong, dipakai alamat halaman yang sedang dibuka; di `localhost` QR sengaja tidak ditampilkan.
 
 ### Social links
 

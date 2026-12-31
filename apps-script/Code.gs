@@ -10,18 +10,21 @@
  */
 
 var SHEETS = {
-  MEMBERS: ['ID', 'Nama anggota', 'Role / Jabatan', 'Foto profil', 'Status anggota', 'Deskripsi singkat', 'Tanggal bergabung', 'Urutan tampilan'],
+  MEMBERS: ['ID', 'Nama anggota', 'Role / Jabatan', 'Foto profil', 'Status anggota', 'Deskripsi singkat', 'Tanggal bergabung', 'Urutan tampilan', 'Role', 'Division ID', 'Division Name'],
+  DIVISIONS: ['Division ID', 'Division Name', 'Division Description', 'Division Logo', 'Status', 'Display Order'],
   MEMBER_GAMES: ['ID', 'Member ID', 'Nama game', 'Role dalam game', 'Nickname / IGN', 'Deskripsi atau keterangan tambahan'],
   ANNOUNCEMENTS: ['ID', 'Judul pengumuman', 'Isi pengumuman', 'Kategori', 'Tanggal dibuat', 'Status', 'Prioritas', 'Tanggal mulai tampil', 'Tanggal berakhir', 'Gambar'],
 };
 
 // Boleh tidak ada (spreadsheet lama).
-var OPTIONAL_COLUMNS = ['Gambar'];
+// "Role" boleh dipakai sebagai pengganti "Role / Jabatan" (kalau terisi, ia yang dipakai).
+var OPTIONAL_COLUMNS = ['Gambar', 'Role', 'Division ID', 'Division Name'];
 
 // Pilihan di kolom "Nama game". Game lain tetap boleh diketik manual.
 var GAME_OPTIONS = ['Mobile Legends', 'Valorant', 'PUBG Mobile', 'Free Fire', 'Honor of Kings', 'eFootball', 'EA Sports FC Mobile', 'Roblox', 'Minecraft', 'Genshin Impact', 'Call of Duty Mobile', 'Counter-Strike 2', 'Dota 2'];
 
-var ID_PREFIX = { MEMBERS: 'M', MEMBER_GAMES: 'G', ANNOUNCEMENTS: 'A' };
+var ID_PREFIX = { MEMBERS: 'M', MEMBER_GAMES: 'G', ANNOUNCEMENTS: 'A', DIVISIONS: 'D' };
+var ROLE_OPTIONS = ['Founder', 'CEO', 'Admin', 'Komisaris', 'Koordinator', 'Member'];
 var CACHE_KEY = 'jaya-site-data';
 var CACHE_SECONDS = 60;
 
@@ -77,7 +80,9 @@ function buildData_(now) {
       return {
         id: id,
         name: text_(r['Nama anggota']),
-        role: text_(r['Role / Jabatan']),
+        role: text_(r['Role']) || text_(r['Role / Jabatan']),
+        divisionId: text_(r['Division ID']),
+        divisionName: text_(r['Division Name']),
         photo: text_(r['Foto profil']),
         status: text_(r['Status anggota']),
         description: text_(r['Deskripsi singkat']),
@@ -88,6 +93,21 @@ function buildData_(now) {
     })
     // Baris tanpa nama dilewati; status "Sembunyikan" menyembunyikan anggota tanpa menghapus barisnya.
     .filter(function (m) { return m.name && !/^(sembunyikan|hidden)$/i.test(m.status); });
+
+  // Sheet DIVISIONS boleh belum ada (spreadsheet lama).
+  var divisions = (ss.getSheetByName('DIVISIONS') ? readSheet_(ss, 'DIVISIONS') : [])
+    .filter(function (r) { return text_(r['Division Name']); })
+    .map(function (r) {
+      var order = parseFloat(r['Display Order']);
+      return {
+        id: text_(r['Division ID']) || text_(r['Division Name']),
+        name: text_(r['Division Name']),
+        description: text_(r['Division Description']),
+        logo: text_(r['Division Logo']),
+        status: text_(r['Status']),
+        order: isNaN(order) ? null : order,
+      };
+    });
 
   var announcements = readSheet_(ss, 'ANNOUNCEMENTS')
     .map(function (r, i) {
@@ -117,7 +137,7 @@ function buildData_(now) {
       return a;
     });
 
-  return { ok: true, generatedAt: now.toISOString(), members: members, announcements: announcements };
+  return { ok: true, generatedAt: now.toISOString(), members: members, divisions: divisions, announcements: announcements };
 }
 
 /** Baris sheet sebagai objek berdasarkan nama header, jadi urutan kolom boleh diubah. */
@@ -197,7 +217,7 @@ function fillIds_(sheet, firstRow, rows) {
   if (!SHEETS[name]) return;
   var width = sheet.getLastColumn();
   var headers = sheet.getRange(1, 1, 1, width).getValues()[0].map(function (h) { return String(h).trim(); });
-  var idCol = headers.indexOf('ID');
+  var idCol = headers.indexOf(name === 'DIVISIONS' ? 'Division ID' : 'ID');
   if (idCol < 0) return;
   for (var row = Math.max(2, firstRow); row < firstRow + rows; row++) {
     var values = sheet.getRange(row, 1, 1, width).getValues()[0];
@@ -235,6 +255,8 @@ function setup() {
     members.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
   }
 
+  setupDivisions_(ss, members);
+
   dropdown_(members, 5, ['Aktif', 'Tidak Aktif', 'Cuti', 'Sembunyikan']);
   dropdown_(ss.getSheetByName('ANNOUNCEMENTS'), 6, ['active', 'inactive']);
   ss.getSheetByName('MEMBER_GAMES').getRange('B2:B').setDataValidation(
@@ -254,6 +276,41 @@ function setup() {
   ss.getSheetByName('ANNOUNCEMENTS').getRange('E2:E').setNumberFormat('yyyy-mm-dd');
   ss.getSheetByName('ANNOUNCEMENTS').getRange('H2:I').setNumberFormat('yyyy-mm-dd hh:mm');
   clearCache();
+}
+
+/** Menambah kolom divisi di MEMBERS (tanpa menyentuh data lama) dan dropdown-nya. */
+function setupDivisions_(ss, members) {
+  function headers() {
+    return members.getRange(1, 1, 1, members.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  }
+  var added = ['Division ID', 'Division Name'].filter(function (title) {
+    if (headers().indexOf(title) >= 0) return false;
+    members.getRange(1, members.getLastColumn() + 1).setValue(title).setFontWeight('bold');
+    return true;
+  });
+  var titles = headers();
+  var idCol = titles.indexOf('Division ID') + 1;
+  var nameCol = titles.indexOf('Division Name') + 1;
+  var divisions = ss.getSheetByName('DIVISIONS');
+  var rows = members.getMaxRows() - 1;
+
+  members.getRange(2, idCol, rows, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInRange(divisions.getRange('A2:A'), true).setAllowInvalid(false).build()
+  );
+  // Nama divisi terisi otomatis dari Division ID. Hanya dipasang saat kolomnya baru dibuat.
+  if (added.indexOf('Division Name') >= 0) {
+    var letter = members.getRange(1, idCol).getA1Notation().replace(/\d+/g, '');
+    var ids = letter + '2:' + letter;
+    members.getRange(2, nameCol).setFormula('=ARRAYFORMULA(IF(' + ids + '="","",IFERROR(VLOOKUP(' + ids + ',DIVISIONS!A:B,2,FALSE),"")))');
+  }
+
+  var roleCol = titles.indexOf('Role') >= 0 ? titles.indexOf('Role') + 1 : titles.indexOf('Role / Jabatan') + 1;
+  members.getRange(2, roleCol, rows, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(ROLE_OPTIONS, true).setAllowInvalid(true).build()
+  );
+  divisions.getRange('E2:E').setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(['Aktif', 'Tidak Aktif'], true).build()
+  );
 }
 
 function dropdown_(sheet, column, options) {

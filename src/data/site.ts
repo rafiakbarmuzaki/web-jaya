@@ -15,6 +15,10 @@ export const site = {
   // URL ini bukan rahasia; jangan pernah menaruh password atau private key di sini.
   sheetsApiUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR7Ofcxw2l67iscP0fc5IXEzESh17pCWJXTnoNmuuKTvFcgk9e9feotEh_eVbELjgLANVZqbZJ3qFPu/pubhtml',
 
+  // Alamat website yang sudah online, mis. 'https://jaya-esport.vercel.app/'. Dipakai QR Code nametag.
+  // Kosong = dipakai alamat halaman yang sedang dibuka, asalkan alamat publik (bukan localhost).
+  publicUrl: '',
+
   // Label kecil di atas judul utama.
   label: 'Gaming Circle',
 

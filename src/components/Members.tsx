@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { idFromHash, profileHash } from '../data/profileUrl';
 import { refresh, sheetsConnected, useSiteData } from '../data/store';
-import type { Member } from '../data/store';
-import { useReveal } from '../motion';
+import type { Division, Member } from '../data/store';
+import { afterIntro, introPlaying, useReveal } from '../motion';
 import { cn } from '../utils';
 import { CountUp } from './CountUp';
 import { SearchIcon } from './Icons';
 import { Parallax } from './Parallax';
 import { initials, Photo } from './Photo';
+import { Modal } from './Modal';
 import { ProfileModal } from './ProfileModal';
-import { KNOWN_ROLES, roleName, roleStyle } from './roles';
+import { byDisplayOrder, divisionActive, KNOWN_ROLES, memberDivision, roleName, roleStyle } from './roles';
 import { SectionHeading } from './SectionHeading';
 
 /** Hexagon avatar, echoing the shield in the logo. */
@@ -27,7 +29,10 @@ function Avatar({ member, large }: { member: Member; large: boolean }) {
 /** Tiles of a group cascade in one after another; capped so a long list doesn't take forever. */
 const cascade = (index: number) => ({ animationDelay: `${Math.min(index, 14) * 45}ms` });
 
-function MemberTile({ member, index, onOpen }: { member: Member; index: number; onOpen: (member: Member) => void }) {
+type TileProps = { member: Member; index: number; divisions: Division[]; onOpen: (member: Member) => void };
+
+function MemberTile({ member, index, divisions, onOpen }: TileProps) {
+  const division = memberDivision(member, divisions);
   const role = roleName(member.role);
   const style = roleStyle(role);
   return (
@@ -49,6 +54,11 @@ function MemberTile({ member, index, onOpen }: { member: Member; index: number; 
           <span className={cn('truncate rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider', style.chip)}>{role}</span>
           {member.games.length > 0 && <span className="shrink-0">{member.games.length} game</span>}
         </p>
+        {division && (
+          <p className={cn('mt-1 truncate text-[11px] font-semibold uppercase tracking-wider', style.text)} title={division.name}>
+            {division.name}
+          </p>
+        )}
       </div>
       {/* Covers the whole tile, so photo, name and card all open the profile */}
       <button type="button" onClick={() => onOpen(member)} aria-haspopup="dialog" aria-label={`Lihat profil ${member.name}`} className="absolute inset-0 rounded-[inherit] focus-visible:-outline-offset-4" />
@@ -65,7 +75,7 @@ function trackPointer(e: ReactPointerEvent<HTMLUListElement>) {
   tile.style.setProperty('--my', `${e.clientY - box.top}px`);
 }
 
-function Group({ role, list, onOpen }: { role: string; list: Member[]; onOpen: (member: Member) => void }) {
+function Group({ role, list, divisions, onOpen }: { role: string; list: Member[]; divisions: Division[]; onOpen: (member: Member) => void }) {
   const ref = useReveal<HTMLDivElement>();
   const style = roleStyle(role);
   return (
@@ -78,15 +88,12 @@ function Group({ role, list, onOpen }: { role: string; list: Member[]; onOpen: (
       </h3>
       <ul onPointerMove={trackPointer} className={cn('grid gap-2.5 sm:gap-3', style.grid)}>
         {list.map((m, i) => (
-          <MemberTile key={m.id} member={m} index={i} onOpen={onOpen} />
+          <MemberTile key={m.id} member={m} index={i} divisions={divisions} onOpen={onOpen} />
         ))}
       </ul>
     </div>
   );
 }
-
-/** Spreadsheet order ("Urutan tampilan"); rows without a number keep their sheet order, last. */
-const byOrder = (a: Member, b: Member) => (a.order ?? Infinity) - (b.order ?? Infinity) || 0;
 
 /**
  * Role groups follow the lowest "Urutan tampilan" among their members, so the sheet decides where a
@@ -121,35 +128,74 @@ function Skeleton() {
   );
 }
 
+/** Filter yang selalu ada, walau belum ada anggotanya. */
+const FIXED_ROLES = ['Founder', 'Admin', 'Koordinator', 'Member'];
+
+/** ID anggota dari alamat (#/member/<ID>), supaya tautan dan QR Code membuka profilnya. */
+function useProfileRoute() {
+  const [id, setId] = useState('');
+  useEffect(() => {
+    const read = () => setId(idFromHash(window.location.hash));
+    // Dari link: tunggu intro membuka, supaya profil tidak menimpa animasinya.
+    let stop: (() => void) | undefined;
+    if (introPlaying()) stop = afterIntro(read);
+    else read();
+    window.addEventListener('hashchange', read);
+    return () => {
+      stop?.();
+      window.removeEventListener('hashchange', read);
+    };
+  }, []);
+  const open = (next: string) => {
+    window.history.replaceState(null, '', next ? profileHash(next) : window.location.pathname + window.location.search);
+    setId(next);
+  };
+  return [id, open] as const;
+}
+
 export function Members() {
-  const { data, loading, failed } = useSiteData();
+  const { data, live, loading, failed } = useSiteData();
   const [filter, setFilter] = useState('All');
+  const [divisionId, setDivisionId] = useState('');
   const [query, setQuery] = useState('');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useProfileRoute();
   const barRef = useReveal<HTMLDivElement>();
 
-  const members = useMemo(() => [...(data?.members ?? [])].sort(byOrder), [data]);
+  const members = useMemo(() => [...(data?.members ?? [])].sort(byDisplayOrder), [data]);
+  const divisions = data?.divisions ?? [];
+  const activeDivisions = divisions.filter(divisionActive).sort(byDisplayOrder);
+  const division = activeDivisions.find((d) => d.id === divisionId);
   const roles = useMemo(() => sortRoles(members), [members]);
   // The chosen role may vanish after a refresh
-  const active = filter === 'All' || roles.includes(filter) ? filter : 'All';
+  const active = filter === 'All' || roles.includes(filter) || FIXED_ROLES.includes(filter) ? filter : 'All';
   const opened = members.find((m) => m.id === openId);
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const match = (m: Member) => !q || m.name.toLowerCase().includes(q) || m.games.some((g) => g.ign.toLowerCase().includes(q));
+    const match = (m: Member) =>
+      (!q || m.name.toLowerCase().includes(q) || m.games.some((g) => g.ign.toLowerCase().includes(q))) &&
+      (!division || memberDivision(m, data?.divisions ?? [])?.id === division.id);
     return roles
       .filter((r) => active === 'All' || active === r)
       .map((role) => ({ role, list: members.filter((m) => roleName(m.role) === role && match(m)) }))
       .filter((g) => g.list.length > 0);
-  }, [members, roles, active, query]);
+  }, [data, members, roles, active, query, division]);
 
   const shown = groups.reduce((n, g) => n + g.list.length, 0);
   const counts = (role: string) => members.filter((m) => roleName(m.role) === role).length;
-  const filters = [{ value: 'All', n: members.length }, ...roles.map((r) => ({ value: r, n: counts(r) }))];
+  const filterRoles = [...new Set([...roles, ...FIXED_ROLES])].sort((a, b) => {
+    const rank = (r: string) => (KNOWN_ROLES.includes(r) ? KNOWN_ROLES.indexOf(r) : KNOWN_ROLES.length - 1.5);
+    return rank(a) - rank(b);
+  });
+  const filters = [{ value: 'All', n: members.length }, ...filterRoles.map((r) => ({ value: r, n: counts(r) }))];
   const reset = () => {
     setQuery('');
     setFilter('All');
+    setDivisionId('');
   };
+
+  // Link ke anggota yang tidak ada: baru disimpulkan setelah data segar (atau gagal dimuat).
+  const missing = openId !== '' && !opened && data !== null && (live || failed || !sheetsConnected);
 
   return (
     <section id="members" aria-labelledby="members-title" className="relative overflow-hidden py-20 md:py-28">
@@ -176,8 +222,8 @@ export function Members() {
           </p>
         )}
 
-        <div ref={barRef} data-reveal="up" className="mt-10 flex flex-col gap-2 rounded-lg border border-line bg-panel/80 p-2 [--d:150ms] sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative sm:w-80">
+        <div ref={barRef} data-reveal="up" className="mt-10 flex flex-col gap-2 rounded-lg border border-line bg-panel/80 p-2 [--d:150ms] lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative lg:w-60 lg:shrink-0">
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-mute" />
             <input
               type="search"
@@ -195,20 +241,54 @@ export function Members() {
                 <button
                   key={value}
                   type="button"
-                  onClick={() => setFilter(value)}
+                  onClick={() => {
+                    setFilter(value);
+                    if (value !== 'All' && value !== 'Koordinator') setDivisionId('');
+                  }}
                   aria-pressed={selected}
                   className={cn(
                     'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium transition-colors sm:flex-none sm:px-4',
                     selected ? 'bg-gradient-to-r from-cyan/15 to-violet/15 text-white ring-1 ring-inset ring-cyan/50' : 'text-dim hover:bg-white/5 hover:text-white',
                   )}
                 >
-                  {value}
+                  {value === 'All' ? 'Semua' : value}
                   <span className={cn('hidden text-xs sm:inline', selected ? 'text-cyan' : 'text-mute')}>{n}</span>
                 </button>
               );
             })}
           </div>
         </div>
+
+        {activeDivisions.length > 0 && (
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <select
+              value={division?.id ?? ''}
+              onChange={(e) => {
+                setDivisionId(e.target.value);
+                setFilter('All');
+              }}
+              aria-label="Filter divisi"
+              className="h-10 rounded-md border border-line bg-panel px-3 text-sm text-white focus:border-cyan/60 focus:outline-none sm:w-72"
+            >
+              <option value="">Semua divisi</option>
+              {activeDivisions.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+            {division && (
+              <p className="flex min-w-0 items-center gap-3 text-sm text-dim">
+                {division.logo && (
+                  <span className="h-10 w-10 shrink-0 overflow-hidden rounded-md">
+                    <Photo src={division.logo} fallback={null} />
+                  </span>
+                )}
+                {division.description}
+              </p>
+            )}
+          </div>
+        )}
 
         <p className="sr-only" aria-live="polite">
           {shown} member ditampilkan
@@ -227,7 +307,11 @@ export function Members() {
           <p className="mt-8 rounded-lg border border-dashed border-line px-6 py-12 text-center text-dim">Belum ada member yang terdaftar.</p>
         ) : groups.length === 0 ? (
           <div className="mt-8 rounded-lg border border-dashed border-line px-6 py-12 text-center">
-            <p className="text-dim">{query ? `Nggak ada member yang cocok dengan “${query}”.` : `Belum ada member dengan peran ${active}.`}</p>
+            <p className="text-dim">{query
+                ? `Nggak ada member yang cocok dengan “${query}”.`
+                : division
+                  ? `Belum ada koordinator di divisi ${division.name}.`
+                  : `Belum ada member dengan peran ${active}.`}</p>
             <button type="button" onClick={reset} className="mt-4 text-sm font-medium text-cyan underline-offset-4 hover:underline">
               Reset pencarian
             </button>
@@ -235,13 +319,27 @@ export function Members() {
         ) : (
           <div className="mt-12 space-y-12">
             {groups.map(({ role, list }) => (
-              <Group key={role} role={role} list={list} onOpen={(m) => setOpenId(m.id)} />
+              <Group key={role} role={role} list={list} divisions={divisions} onOpen={(m) => setOpenId(m.id)} />
             ))}
           </div>
         )}
       </div>
 
-      {opened && <ProfileModal key={opened.id} member={opened} onClose={() => setOpenId(null)} />}
+      {opened && <ProfileModal key={opened.id} member={opened} members={members} divisions={divisions} onClose={() => setOpenId('')} />}
+      {missing && (
+        <Modal labelledBy="missing-title" onClose={() => setOpenId('')} className="notch max-w-md">
+          {() => (
+            <div className="px-6 py-12 text-center">
+              <h2 id="missing-title" className="font-display text-3xl uppercase tracking-wide text-white">
+                Profil tidak ditemukan
+              </h2>
+              <p className="mt-3 text-sm text-dim">
+                {failed ? 'Data anggota belum bisa diperiksa. Coba muat ulang halaman.' : 'ID ini tidak terdaftar sebagai anggota JAYA E-SPORT.'}
+              </p>
+            </div>
+          )}
+        </Modal>
+      )}
     </section>
   );
 }

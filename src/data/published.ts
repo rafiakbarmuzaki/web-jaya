@@ -71,10 +71,12 @@ export async function loadPublished(url: string, signal: AbortSignal) {
     if (!headers.includes(required)) throw new Error(`Kolom "${required}" tidak ada di tab ${name}`);
     return rows;
   };
-  const [members, games, announcements] = await Promise.all([
+  const [members, games, announcements, divisions] = await Promise.all([
     sheet('MEMBERS', 'nama anggota'),
     sheet('MEMBER_GAMES', 'member id'),
     sheet('ANNOUNCEMENTS', 'judul pengumuman'),
+    // Belum dibuat (spreadsheet lama) → tanpa divisi, bagian lain tetap jalan.
+    gids.has('DIVISIONS') ? sheet('DIVISIONS', 'division name') : Promise.resolve<Row[]>([]),
   ]);
 
   const now = Date.now();
@@ -88,7 +90,9 @@ export async function loadPublished(url: string, signal: AbortSignal) {
         return {
           id,
           name: r['nama anggota'],
-          role: r['role / jabatan'],
+          role: r['role'] || r['role / jabatan'],
+          divisionId: r['division id'] ?? '',
+          divisionName: r['division name'] ?? '',
           photo: r['foto profil'],
           status: r['status anggota'] ?? '',
           description: r['deskripsi singkat'],
@@ -100,6 +104,19 @@ export async function loadPublished(url: string, signal: AbortSignal) {
         };
       })
       .filter((m) => m.name && !/^(sembunyikan|hidden)$/i.test(m.status)),
+    divisions: divisions
+      .filter((d) => d['division name'])
+      .map((d) => {
+        const order = parseFloat(d['display order']);
+        return {
+          id: d['division id'] || d['division name'],
+          name: d['division name'],
+          description: d['division description'] ?? '',
+          logo: d['division logo'] ?? '',
+          status: d['status'] ?? '',
+          order: Number.isNaN(order) ? null : order,
+        };
+      }),
     announcements: announcements.flatMap((r) => {
       const title = r['judul pengumuman'];
       const created = r['tanggal dibuat'] ?? '';

@@ -17,6 +17,8 @@ export default {
         blue: '#5f82e0',
         wing: '#a3b4f0',
         violet: '#8b6cf0',
+        gold: '#f4cf7a',
+        orchid: '#e29bf5',
         discord: { DEFAULT: '#5865f2', dark: '#4752c4' },
       },
       fontFamily: {

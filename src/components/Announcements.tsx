@@ -63,7 +63,8 @@ export function Announcements() {
     const open = () => {
       const next = pending(data.announcements);
       if (!next.length) return true;
-      if (document.querySelector('dialog[open]')) return false; // jangan menimpa profil yang sedang dibuka
+      // jangan menimpa profil yang sedang (atau akan, lewat link QR) dibuka
+      if (document.querySelector('dialog[open]') || window.location.hash.startsWith('#/member/')) return false;
       setIndex(0);
       setBatch(next);
       return true;

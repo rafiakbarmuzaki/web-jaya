@@ -22,7 +22,19 @@ export interface Member {
   description: string;
   joinedAt: string;
   order: number | null;
+  /** Hanya berarti untuk Koordinator; kosong untuk peran lain. */
+  divisionId: string;
+  divisionName: string;
   games: Game[];
+}
+
+export interface Division {
+  id: string;
+  name: string;
+  description: string;
+  logo: string;
+  status: string;
+  order: number | null;
 }
 
 export interface Announcement {
@@ -39,6 +51,7 @@ export interface Announcement {
 
 export interface SiteData {
   members: Member[];
+  divisions: Division[];
   announcements: Announcement[];
 }
 
@@ -65,7 +78,7 @@ const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.fi
 
 /** Jangan percaya bentuk respons begitu saja: field yang hilang tidak boleh membuat halaman crash. */
 function parse(raw: unknown): SiteData {
-  const body = raw as { ok?: unknown; members?: unknown; announcements?: unknown } | null;
+  const body = raw as { ok?: unknown; members?: unknown; divisions?: unknown; announcements?: unknown } | null;
   if (!body || body.ok !== true || !Array.isArray(body.members)) throw new Error('Respons spreadsheet tidak valid');
   return {
     members: list(body.members).map((m) => ({
@@ -77,7 +90,17 @@ function parse(raw: unknown): SiteData {
       description: str(m.description),
       joinedAt: str(m.joinedAt),
       order: typeof m.order === 'number' ? m.order : null,
+      divisionId: str(m.divisionId),
+      divisionName: str(m.divisionName),
       games: list(m.games).map((g) => ({ id: str(g.id), name: str(g.name), role: str(g.role), ign: str(g.ign), note: str(g.note) })),
+    })),
+    divisions: list(body.divisions).map((d) => ({
+      id: str(d.id),
+      name: str(d.name),
+      description: str(d.description),
+      logo: str(d.logo),
+      status: str(d.status),
+      order: typeof d.order === 'number' ? d.order : null,
     })),
     announcements: list(body.announcements).map((a) => ({
       id: str(a.id),
@@ -106,6 +129,7 @@ function readCache(): SiteData | null {
 function localData(): SiteData {
   return {
     announcements: [],
+    divisions: [],
     members: localMembers.map((m, i) => ({
       id: `local-${i}`,
       name: m.name,
@@ -115,6 +139,8 @@ function localData(): SiteData {
       description: '',
       joinedAt: '',
       order: null,
+      divisionId: '',
+      divisionName: '',
       games: [],
     })),
   };

@@ -1,10 +1,16 @@
-import type { Member } from '../data/store';
+import { lazy, Suspense, useState } from 'react';
+import type { Division, Member } from '../data/store';
 import { cn, formatDate } from '../utils';
 import { Modal } from './Modal';
 import { initials, Photo } from './Photo';
-import { roleName, roleStyle } from './roles';
+import { memberDivision, roleName, roleStyle } from './roles';
 
-export function ProfileModal({ member, onClose }: { member: Member; onClose: () => void }) {
+// Dimuat hanya saat dibuka (membawa pembuat QR Code).
+const Nametag = lazy(() => import('./Nametag'));
+
+export function ProfileModal({ member, members, divisions, onClose }: { member: Member; members: Member[]; divisions: Division[]; onClose: () => void }) {
+  const [card, setCard] = useState(false);
+  const division = memberDivision(member, divisions);
   const role = roleName(member.role);
   const style = roleStyle(role);
   const active = /^(aktif|active)$/i.test(member.status);
@@ -12,7 +18,11 @@ export function ProfileModal({ member, onClose }: { member: Member; onClose: () 
 
   return (
     <Modal labelledBy="profile-name" onClose={onClose} className="notch max-w-3xl">
-      {() => (
+      {() => card ? (
+        <Suspense fallback={<p id="profile-name" role="status" className="px-6 py-24 text-center text-dim">Memuat nametag…</p>}>
+          <Nametag member={member} members={members} divisions={divisions} onBack={() => setCard(false)} />
+        </Suspense>
+      ) : (
         <div className="grid md:grid-cols-[17rem_1fr]">
           <div className="relative overflow-hidden border-b border-line px-6 pb-6 pt-10 text-center md:border-b-0 md:border-r">
             <div aria-hidden="true" className="ornament-nebula absolute inset-0" />
@@ -36,7 +46,20 @@ export function ProfileModal({ member, onClose }: { member: Member; onClose: () 
                   </span>
                 )}
               </p>
+              {division && (
+                <p className={cn('mt-2 flex items-center justify-center gap-2 text-sm font-semibold uppercase tracking-wider', style.text)}>
+                  {division.logo && (
+                    <span className="h-6 w-6 shrink-0">
+                      <Photo src={division.logo} fallback={null} />
+                    </span>
+                  )}
+                  {division.name}
+                </p>
+              )}
               {joined && <p className="mt-3 text-xs text-mute">Bergabung {joined}</p>}
+              <button type="button" onClick={() => setCard(true)} className="btn mt-5 w-full bg-gradient-to-r from-cyan to-blue text-ink">
+                Lihat Nametag
+              </button>
             </div>
           </div>
 
