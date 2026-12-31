@@ -9,9 +9,10 @@ import { Circuit, Ticker } from './components/Ornaments';
 import { Aura, ScrollBar } from './components/PageFx';
 import { Socials } from './components/Socials';
 import { Starfield } from './components/Starfield';
-import { site } from './data/site';
+import { useTicker } from './socials';
 
 export default function App() {
+  const ticker = useTicker();
   return (
     <>
       <Starfield />
@@ -28,7 +29,7 @@ export default function App() {
       <Header />
       <main>
         <Hero />
-        <Ticker words={site.ticker} />
+        <Ticker words={ticker} />
         <Members />
         <div className="relative overflow-hidden border-y border-line bg-night">
           <div aria-hidden="true" className="ornament-hex absolute inset-0" />

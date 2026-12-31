@@ -1,12 +1,13 @@
 import { site } from '../data/site';
 import { useReveal } from '../motion';
-import { external, socialLinks } from '../socials';
+import { external, useSocials } from '../socials';
 import { ArrowUpIcon } from './Icons';
 import { Logo } from './Logo';
 import { Wordmark } from './Wordmark';
 
 export function Footer() {
   const nameRef = useReveal<HTMLDivElement>();
+  const { socialLinks } = useSocials();
   return (
     <footer className="relative overflow-hidden border-t border-line">
       <div aria-hidden="true" className="ornament-stars absolute inset-0 opacity-50" />

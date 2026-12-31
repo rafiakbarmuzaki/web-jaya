@@ -11,6 +11,7 @@
 
 var SHEETS = {
   MEMBERS: ['ID', 'Nama anggota', 'Role / Jabatan', 'Foto profil', 'Status anggota', 'Deskripsi singkat', 'Tanggal bergabung', 'Urutan tampilan', 'Role', 'Division ID', 'Division Name'],
+  SETTINGS: ['Pengaturan', 'Isi'],
   DIVISIONS: ['Division ID', 'Division Name', 'Division Description', 'Division Logo', 'Status', 'Display Order'],
   MEMBER_GAMES: ['ID', 'Member ID', 'Nama game', 'Role dalam game', 'Nickname / IGN', 'Deskripsi atau keterangan tambahan'],
   ANNOUNCEMENTS: ['ID', 'Judul pengumuman', 'Isi pengumuman', 'Kategori', 'Tanggal dibuat', 'Status', 'Prioritas', 'Tanggal mulai tampil', 'Tanggal berakhir', 'Gambar'],
@@ -109,6 +110,11 @@ function buildData_(now) {
       };
     });
 
+  // Sheet SETTINGS boleh belum ada.
+  var settings = (ss.getSheetByName('SETTINGS') ? readSheet_(ss, 'SETTINGS') : [])
+    .filter(function (r) { return text_(r['Pengaturan']); })
+    .map(function (r) { return { key: text_(r['Pengaturan']), value: text_(r['Isi']) }; });
+
   var announcements = readSheet_(ss, 'ANNOUNCEMENTS')
     .map(function (r, i) {
       return {
@@ -137,7 +143,7 @@ function buildData_(now) {
       return a;
     });
 
-  return { ok: true, generatedAt: now.toISOString(), members: members, divisions: divisions, announcements: announcements };
+  return { ok: true, generatedAt: now.toISOString(), members: members, divisions: divisions, settings: settings, announcements: announcements };
 }
 
 /** Baris sheet sebagai objek berdasarkan nama header, jadi urutan kolom boleh diubah. */

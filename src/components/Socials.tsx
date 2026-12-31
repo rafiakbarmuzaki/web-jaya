@@ -1,5 +1,5 @@
 import { useReveal } from '../motion';
-import { discord, external, socialLinks } from '../socials';
+import { external, useSocials } from '../socials';
 import { ArrowUpRightIcon, DiscordIcon, InstagramIcon, TikTokIcon } from './Icons';
 import { SectionHeading } from './SectionHeading';
 
@@ -10,6 +10,7 @@ function prettyUrl(url: string): string {
 }
 
 export function Socials() {
+  const { socialLinks, discord } = useSocials();
   const others = socialLinks.filter((l) => l.id !== 'discord');
   const ref = useReveal<HTMLDivElement>();
 

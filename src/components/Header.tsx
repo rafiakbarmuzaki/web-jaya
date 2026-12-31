@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { discord, external } from '../socials';
+import { external, useSocials } from '../socials';
 import { DiscordIcon, MenuIcon } from './Icons';
 import { Logo } from './Logo';
 import { Wordmark } from './Wordmark';
@@ -13,6 +13,7 @@ export const NAV = [
 
 export function Header() {
   const [open, setOpen] = useState(false);
+  const { discord } = useSocials();
   const close = () => setOpen(false);
 
   return (

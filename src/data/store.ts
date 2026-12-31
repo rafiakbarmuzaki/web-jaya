@@ -49,7 +49,14 @@ export interface Announcement {
   endAt: string;
 }
 
+/** Baris tab SETTINGS: link sosial media dan kata berjalan. */
+export interface Setting {
+  key: string;
+  value: string;
+}
+
 export interface SiteData {
+  settings: Setting[];
   members: Member[];
   divisions: Division[];
   announcements: Announcement[];
@@ -78,7 +85,7 @@ const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.fi
 
 /** Jangan percaya bentuk respons begitu saja: field yang hilang tidak boleh membuat halaman crash. */
 function parse(raw: unknown): SiteData {
-  const body = raw as { ok?: unknown; members?: unknown; divisions?: unknown; announcements?: unknown } | null;
+  const body = raw as { ok?: unknown; members?: unknown; divisions?: unknown; announcements?: unknown; settings?: unknown } | null;
   if (!body || body.ok !== true || !Array.isArray(body.members)) throw new Error('Respons spreadsheet tidak valid');
   return {
     members: list(body.members).map((m) => ({
@@ -94,6 +101,7 @@ function parse(raw: unknown): SiteData {
       divisionName: str(m.divisionName),
       games: list(m.games).map((g) => ({ id: str(g.id), name: str(g.name), role: str(g.role), ign: str(g.ign), note: str(g.note) })),
     })),
+    settings: list(body.settings).map((s) => ({ key: str(s.key).trim().toLowerCase(), value: str(s.value).trim() })),
     divisions: list(body.divisions).map((d) => ({
       id: str(d.id),
       name: str(d.name),
@@ -130,6 +138,7 @@ function localData(): SiteData {
   return {
     announcements: [],
     divisions: [],
+    settings: [],
     members: localMembers.map((m, i) => ({
       id: `local-${i}`,
       name: m.name,

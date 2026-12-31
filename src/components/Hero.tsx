@@ -1,5 +1,5 @@
 import { site } from '../data/site';
-import { discord, external } from '../socials';
+import { external, useSocials } from '../socials';
 import { cn } from '../utils';
 import { ArrowDownIcon, DiscordIcon } from './Icons';
 import { Logo, useLogoStatus } from './Logo';
@@ -11,6 +11,7 @@ import { Wordmark } from './Wordmark';
 
 export function Hero() {
   const hasLogo = useLogoStatus() !== 'missing';
+  const { discord } = useSocials();
 
   return (
     <section id="home" aria-label={site.name} className="relative isolate overflow-hidden">

@@ -88,6 +88,21 @@ Kartu depan/belakang digambar di `src/nametag/draw.ts`.
 **QR Code** berisi `<alamat website>#/member/<ID>`. Isi `publicUrl` di `src/data/site.ts` dengan alamat website yang sudah online.
 Kalau kosong, dipakai alamat halaman yang sedang dibuka; di `localhost` QR sengaja tidak ditampilkan.
 
+## Link sosmed & kata berjalan (tab `SETTINGS`)
+
+Dua kolom: `Pengaturan` dan `Isi`.
+
+| Pengaturan | Isi |
+| --- | --- |
+| Discord | https://discord.gg/… |
+| TikTok | https://www.tiktok.com/@… |
+| Instagram | https://www.instagram.com/… |
+| Kata berjalan | Mabar |
+| Kata berjalan | Main bareng |
+
+Satu baris `Kata berjalan` untuk satu kata, urut dari atas. `Isi` yang dikosongkan menyembunyikan link itu.
+Kalau tab atau barisnya tidak ada, dipakai nilai di `src/data/site.ts`.
+
 ### Social links
 
 ```ts

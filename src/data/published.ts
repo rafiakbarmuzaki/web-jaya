@@ -71,12 +71,13 @@ export async function loadPublished(url: string, signal: AbortSignal) {
     if (!headers.includes(required)) throw new Error(`Kolom "${required}" tidak ada di tab ${name}`);
     return rows;
   };
-  const [members, games, announcements, divisions] = await Promise.all([
+  const [members, games, announcements, divisions, settings] = await Promise.all([
     sheet('MEMBERS', 'nama anggota'),
     sheet('MEMBER_GAMES', 'member id'),
     sheet('ANNOUNCEMENTS', 'judul pengumuman'),
     // Belum dibuat (spreadsheet lama) → tanpa divisi, bagian lain tetap jalan.
     gids.has('DIVISIONS') ? sheet('DIVISIONS', 'division name') : Promise.resolve<Row[]>([]),
+    gids.has('SETTINGS') ? sheet('SETTINGS', 'pengaturan') : Promise.resolve<Row[]>([]),
   ]);
 
   const now = Date.now();
@@ -104,6 +105,7 @@ export async function loadPublished(url: string, signal: AbortSignal) {
         };
       })
       .filter((m) => m.name && !/^(sembunyikan|hidden)$/i.test(m.status)),
+    settings: settings.filter((s) => s['pengaturan']).map((s) => ({ key: s['pengaturan'], value: s['isi'] ?? '' })),
     divisions: divisions
       .filter((d) => d['division name'])
       .map((d) => {
