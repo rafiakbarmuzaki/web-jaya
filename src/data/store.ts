@@ -29,6 +29,7 @@ export interface Announcement {
   id: string;
   title: string;
   body: string;
+  image: string;
   category: string;
   createdAt: string;
   priority: number;
@@ -82,6 +83,7 @@ function parse(raw: unknown): SiteData {
       id: str(a.id),
       title: str(a.title),
       body: str(a.body),
+      image: str(a.image),
       category: str(a.category),
       createdAt: str(a.createdAt),
       priority: Number(a.priority) || 0,

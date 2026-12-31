@@ -114,6 +114,7 @@ export async function loadPublished(url: string, signal: AbortSignal) {
         id: r['id'] || `${title}|${created}`,
         title,
         body: r['isi pengumuman'],
+        image: r['gambar'] ?? '',
         category: r['kategori'],
         createdAt: readDate(created)?.day ?? created,
         priority: PRIORITY[priority] ?? (parseFloat(priority) || 0),

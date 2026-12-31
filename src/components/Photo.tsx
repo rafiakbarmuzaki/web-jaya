@@ -6,11 +6,11 @@ import { asset } from '../utils';
  * Alamat foto dari spreadsheet: URL https, file di public/ (mis. /members/rafi.jpg),
  * atau link "Bagikan" Google Drive (file harus bisa dilihat siapa saja yang punya link).
  */
-function photoSrc(value: string): string {
+export function photoSrc(value: string, width = 600): string {
   const v = value.trim();
   if (!v) return '';
   const drive = v.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);
-  if (drive) return `https://drive.google.com/thumbnail?id=${drive[1]}&sz=w600`;
+  if (drive) return `https://drive.google.com/thumbnail?id=${drive[1]}&sz=w${width}`;
   if (/^(https?:|data:image\/)/i.test(v)) return v;
   return /^[a-z][a-z0-9+.-]*:/i.test(v) ? '' : asset(v);
 }

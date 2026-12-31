@@ -12,8 +12,11 @@
 var SHEETS = {
   MEMBERS: ['ID', 'Nama anggota', 'Role / Jabatan', 'Foto profil', 'Status anggota', 'Deskripsi singkat', 'Tanggal bergabung', 'Urutan tampilan'],
   MEMBER_GAMES: ['ID', 'Member ID', 'Nama game', 'Role dalam game', 'Nickname / IGN', 'Deskripsi atau keterangan tambahan'],
-  ANNOUNCEMENTS: ['ID', 'Judul pengumuman', 'Isi pengumuman', 'Kategori', 'Tanggal dibuat', 'Status', 'Prioritas', 'Tanggal mulai tampil', 'Tanggal berakhir'],
+  ANNOUNCEMENTS: ['ID', 'Judul pengumuman', 'Isi pengumuman', 'Kategori', 'Tanggal dibuat', 'Status', 'Prioritas', 'Tanggal mulai tampil', 'Tanggal berakhir', 'Gambar'],
 };
+
+// Boleh tidak ada (spreadsheet lama).
+var OPTIONAL_COLUMNS = ['Gambar'];
 
 // Pilihan di kolom "Nama game". Game lain tetap boleh diketik manual.
 var GAME_OPTIONS = ['Mobile Legends', 'Valorant', 'PUBG Mobile', 'Free Fire', 'Honor of Kings', 'eFootball', 'EA Sports FC Mobile', 'Roblox', 'Minecraft', 'Genshin Impact', 'Call of Duty Mobile', 'Counter-Strike 2', 'Dota 2'];
@@ -92,6 +95,7 @@ function buildData_(now) {
         id: text_(r['ID']) || 'row-' + i,
         title: text_(r['Judul pengumuman']),
         body: text_(r['Isi pengumuman']),
+        image: text_(r['Gambar']),
         category: text_(r['Kategori']),
         status: text_(r['Status']).toLowerCase(),
         priority: priority_(r['Prioritas']),
@@ -124,7 +128,7 @@ function readSheet_(ss, name) {
   var headers = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
   var columns = SHEETS[name].map(function (h) {
     var at = headers.indexOf(h.toLowerCase());
-    if (at < 0) throw new Error('Kolom "' + h + '" tidak ada di sheet ' + name);
+    if (at < 0 && OPTIONAL_COLUMNS.indexOf(h) < 0) throw new Error('Kolom "' + h + '" tidak ada di sheet ' + name);
     return at;
   });
   return values.slice(1).map(function (row) {
@@ -214,6 +218,10 @@ function setup() {
       sheet.setColumnWidths(1, SHEETS[name].length, 160);
     }
   });
+
+  var notices = ss.getSheetByName('ANNOUNCEMENTS');
+  var titles = notices.getRange(1, 1, 1, notices.getLastColumn()).getValues()[0];
+  if (titles.indexOf('Gambar') < 0) notices.getRange(1, titles.length + 1).setValue('Gambar').setFontWeight('bold');
 
   var members = ss.getSheetByName('MEMBERS');
   if (members.getLastRow() === 1) {

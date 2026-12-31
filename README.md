@@ -33,6 +33,7 @@ Members and announcements are edited in the spreadsheet (setup below). The rest 
 `sheetsApiUrl` di `src/data/site.ts` berisi link publikasi (`.../pubhtml`), jadi Apps Script tidak diperlukan. Website membaca tab `MEMBERS`, `MEMBER_GAMES`, dan `ANNOUNCEMENTS` (nama tab jangan diganti).
 
 - Biarkan **Publikasikan ulang secara otomatis** aktif. Perubahan muncul dalam beberapa menit (jeda dari Google).
+- Gambar pengumuman: tambahkan kolom berjudul `Gambar` di tab ANNOUNCEMENTS, isi dengan link gambar (lihat **Foto** di bawah).
 - Kolom `ID` diisi manual (mis. `M-031`). `Member ID` di MEMBER_GAMES harus sama persis.
 - Tulis tanggal `2026-12-31` atau `31/12/2026`, jam `19:00` (dianggap WIB).
 - **Seluruh isi tab bisa dibaca siapa saja**, termasuk pengumuman inactive dan anggota yang disembunyikan.

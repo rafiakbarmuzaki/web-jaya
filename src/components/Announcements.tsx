@@ -4,6 +4,7 @@ import type { Announcement } from '../data/store';
 import { afterIntro, introPlaying } from '../motion';
 import { cn, formatDate } from '../utils';
 import { Modal } from './Modal';
+import { photoSrc } from './Photo';
 
 const SEEN_KEY = 'jaya-seen-announcements'; // per sesi tab
 const GATES_MS = 1100; // lama gerbang intro membuka (EXIT_MS di Intro.tsx)
@@ -104,6 +105,7 @@ export function Announcements() {
               <h2 id="announcement-title" className="mt-3 break-words font-display text-4xl font-semibold uppercase leading-none tracking-wide text-white sm:text-5xl">
                 {item.title}
               </h2>
+              {item.image && <Poster src={item.image} />}
               <p className="mt-4 max-h-[40vh] overflow-y-auto whitespace-pre-line break-words leading-relaxed text-dim">{item.body}</p>
             </div>
 
@@ -132,6 +134,14 @@ export function Announcements() {
       )}
     </Modal>
   );
+}
+
+/** Gambar pengumuman, utuh (tidak dipotong). Gagal dimuat → disembunyikan. */
+function Poster({ src }: { src: string }) {
+  const url = photoSrc(src, 1200);
+  const [broken, setBroken] = useState(false);
+  if (!url || broken) return null;
+  return <img src={url} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="mt-4 max-h-[45vh] w-full rounded-md border border-line bg-ink/60 object-contain" />;
 }
 
 function Step({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: string }) {
